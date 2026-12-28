@@ -1,0 +1,168 @@
+format: 1
+name: javascript
+version: "1"
+parsers:
+  - { file: typescript.wasm, extensions: [.ts, .mts, .cts] }
+  - { file: tsx.wasm, extensions: [.js, .mjs, .cjs, .jsx, .tsx] } # reads all of JavaScript
+skip_dirs: [node_modules, bower_components, dist, build, out, coverage]
+skip_files_ending: [.min.js, .min.mjs, .bundle.js]
+modules:
+  unit: file
+  resolve: relative
+  extensions: [.ts, .tsx, .js, .jsx, .mts, .mjs, .cts, .cjs, .d.ts]
+  index: [index.ts, index.tsx, index.js, index.jsx, index.mts, index.mjs, index.cjs, index.d.ts]
+  explicit: true
+  require_call: require
+  import_call: import
+  exports_variable: exports
+  module_variable: module
+meaning:
+  instance_functions: [inject] # Angular
+  no_callbacks: [Math, JSON, Number, String, Boolean, Object, Symbol, console, parseInt, parseFloat, isNaN, isFinite]
+  primitives: [string, number, boolean, bigint, symbol, void]
+  constructors: [constructor]
+  function_constructors: true
+  function_methods: { call: call, apply: apply, bind: bind }
+  transparent_types: [Readonly, Partial, Required, NonNullable, Awaited]
+library:
+  push: { stores: true }
+  unshift: { stores: true }
+  add: { stores: true }
+  set: { stores: true, returns: self }
+  get: { returns: element }
+  pop: { returns: element }
+  shift: { returns: element }
+  at: { returns: element }
+  find: { calls: first, with: elements, returns: element }
+  findLast: { calls: first, with: elements, returns: element }
+  findIndex: { calls: first, with: elements }
+  some: { calls: first, with: elements }
+  every: { calls: first, with: elements }
+  forEach: { calls: first, with: elements }
+  map: { calls: first, with: elements, returns: list }
+  flatMap: { calls: first, with: elements, returns: list }
+  filter: { calls: first, with: elements, returns: self }
+  sort: { calls: first, with: elements, returns: self }
+  reduce: { calls: first, returns: results }
+  reduceRight: { calls: first, returns: results }
+  slice: { returns: self }
+  splice: { returns: self }
+  concat: { stores: true, returns: self }
+  reverse: { returns: self }
+  values: { returns: self }
+  entries: { returns: entries }
+  then: { calls: all, with: self, returns: results }
+  catch: { calls: first, returns: results }
+  finally: { calls: first, returns: self }
+  on: { calls: all }
+  once: { calls: all }
+  addListener: { calls: all }
+  addEventListener: { calls: all }
+  subscribe: { calls: all }
+  pipe: { calls: all }
+  replace: { calls: all }
+  setTimeout: { calls: first }
+  setInterval: { calls: first }
+  setImmediate: { calls: first }
+  nextTick: { calls: first }
+  queueMicrotask: { calls: first }
+  requestAnimationFrame: { calls: first }
+  Promise: { calls: first }
+nodes:
+  comment: { do: skip }
+  string: { do: literal, text: string }
+  template_string: { do: literal, text: string }
+  regex: { do: literal, text: regexp }
+  number: { do: literal, text: number }
+  identifier: { do: name }
+  type_identifier: { do: name }
+  property_identifier: { do: name }
+  private_property_identifier: { do: literal }
+  shorthand_property_identifier: { do: name }
+  shorthand_property_identifier_pattern: { do: name }
+  this: { do: this }
+  super: { do: super }
+  member_expression: { do: member, object: object, name: property }
+  nested_identifier: { do: member, object: object, name: property }
+  nested_type_identifier: { do: member, object: module, name: name }
+  subscript_expression: { do: index, object: object, key: index }
+  call_expression: { do: call, function: function, args: arguments }
+  new_expression: { do: new, function: constructor, args: arguments }
+  function_declaration: { do: function, name: name, params: parameters, body: body, type: return_type }
+  generator_function_declaration: { do: function, name: name, params: parameters, body: body, type: return_type }
+  function_signature: { do: function, name: name, params: parameters, type: return_type }
+  function_expression: { do: function, name: name, params: parameters, body: body, type: return_type, expression: true }
+  generator_function: { do: function, name: name, params: parameters, body: body, type: return_type, expression: true }
+  arrow_function: { do: function, params: parameters | parameter, body: body, type: return_type, expression: true, lexical_this: true }
+  method_definition: { do: function, name: name, params: parameters, body: body, type: return_type, static: "'static'", getter: "'get'", setter: "'set'" }
+  method_signature: { do: function, name: name, params: parameters, type: return_type, static: "'static'" }
+  abstract_method_signature: { do: function, name: name, params: parameters, type: return_type }
+  required_parameter: { do: param, name: pattern, type: type, default: value, member: ":accessibility_modifier" }
+  optional_parameter: { do: param, name: pattern, type: type, default: value, member: ":accessibility_modifier" }
+  type_parameter: { do: typeparam, name: name, type: constraint/* }
+  class_declaration: { do: class, name: name, body: body, bases: ":class_heritage/:extends_clause/value | :class_heritage/:implements_clause/*" }
+  abstract_class_declaration: { do: class, name: name, body: body, bases: ":class_heritage/:extends_clause/value | :class_heritage/:implements_clause/*" }
+  class: { do: class, name: name, body: body, bases: ":class_heritage/:extends_clause/value | :class_heritage/:implements_clause/*" }
+  interface_declaration: { do: class, name: name, body: body, bases: ":extends_type_clause/type", interface: true }
+  internal_module: { do: namespace, name: name, body: body }
+  module: { do: namespace, name: name, body: body }
+  enum_declaration: { do: class, name: name, body: body }
+  public_field_definition: { do: var, name: name, type: type, value: value }
+  property_signature: { do: var, name: name, type: type }
+  variable_declarator: { do: var, name: name, type: type, value: value }
+  variable_declaration: { do: var, items: ":variable_declarator", hoist: true }
+  type_alias_declaration: { do: alias, to: name, type: value }
+  assignment_expression: { do: assign, to: left, value: right }
+  assignment_pattern: { do: assign, to: left, value: right }
+  object_assignment_pattern: { do: assign, to: left, value: right }
+  object: { do: object }
+  object_pattern: { do: object }
+  pair: { do: pair, key: key, value: value }
+  pair_pattern: { do: pair, key: key, value: value }
+  array: { do: list }
+  array_pattern: { do: list }
+  spread_element: { do: spread }
+  rest_pattern: { do: spread }
+  statement_block: { do: scope }
+  for_statement: { do: scope }
+  for_in_statement: { do: each, to: left, value: right, text: scope }
+  switch_body: { do: scope }
+  catch_clause: { do: each, to: parameter, text: scope }
+  return_statement: { do: return }
+  yield_expression: { do: yield }
+  await_expression: { do: await }
+  parenthesized_expression: { do: value }
+  ternary_expression: { do: value }
+  binary_expression: { do: value }
+  sequence_expression: { do: value }
+  non_null_expression: { do: value }
+  as_expression: { do: value }
+  satisfies_expression: { do: value }
+  type_annotation: { do: value }
+  union_type: { do: value }
+  intersection_type: { do: value }
+  parenthesized_type: { do: value }
+  readonly_type: { do: value }
+  predefined_type: { do: literal }
+  array_type: { do: container, value: "*" }
+  tuple_type: { do: container, value: "*" }
+  generic_type: { do: generic, name: name, args: type_arguments }
+  import_statement:
+    do: import
+    source: source | :import_require_clause/source
+    default: ":import_clause/:identifier"
+    namespace: ":import_clause/:namespace_import/:identifier | :import_require_clause/:identifier"
+    items: ":import_clause/:named_imports/:import_specifier"
+  import_specifier: { do: alias, value: name, to: alias }
+  export_specifier: { do: alias, value: name, to: alias }
+  export_statement:
+    do: export
+    definition: declaration
+    value: value
+    source: source
+    default: "'default'"
+    items: ":export_clause/:export_specifier"
+    namespace: ":namespace_export/*"
+  jsx_opening_element: { do: element, name: name, args: ":jsx_attribute", key: ":property_identifier", skip_lowercase: true }
+  jsx_self_closing_element: { do: element, name: name, args: ":jsx_attribute", key: ":property_identifier", skip_lowercase: true }
+  jsx_expression: { do: value }

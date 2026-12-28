@@ -1,0 +1,16 @@
+main.go:15 h -> main.go#up (likely, value)
+main.go:24 fmt.Println -> external fmt.Println
+main.go:27 s.Log -> main.go#logger.Log (likely, method)
+main.go:28 s.s.Get -> store/mem.go#Mem.Get (likely, method)
+main.go:29 s.hs["up"] -> main.go#up (likely, value)
+main.go:31 h.Do -> main.go#H.Do (likely, method)
+main.go:34 st.New -> store/mem.go#New (certain, name)
+main.go:36 new2 -> main.go#new2 (certain, name)
+main.go:38 panic -> external panic
+main.go:40 http.HandleFunc -> main.go#srv.handle (likely, callback)
+main.go:41 func() { x.s.Close() } -> main.go#main.<anonymous> (certain, name)
+main.go:41 x.s.Close -> store/mem.go#Mem.Close (likely, method)
+main.go:43 s.Close -> store/mem.go#Mem.Close (likely, method)
+main.go:44 H -> resolved main.go#H
+main.go:44 H(up).Do -> main.go#H.Do (likely, method)
+main.go:45 Map[int] -> main.go#Map (certain, name)

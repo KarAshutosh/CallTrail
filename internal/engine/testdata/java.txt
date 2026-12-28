@@ -1,0 +1,28 @@
+com/acme/A.java:5 new ArrayList<> -> external ArrayList
+com/acme/A.java:6 super -> com/acme/Base.java#Base.Base (likely, constructor)
+com/acme/A.java:7 repo.save -> com/acme/A.java#A.run.<anonymous:Repo>.save (possible, override) com/acme/Base.java#Sql.save (possible, override)
+com/acme/A.java:7 hook -> com/acme/Base.java#Base.hook (likely, method)
+com/acme/A.java:7 twice -> com/acme/Base.java#Util.twice (likely, value)
+com/acme/A.java:7 s.area -> com/acme/Base.java#Sq.area (likely, override)
+com/acme/A.java:7 shapes.get -> external ?.get ArrayList.get
+com/acme/A.java:7 shapes.get(0).area -> com/acme/Base.java#Sq.area (likely, override)
+com/acme/A.java:8 shapes.forEach -> com/acme/A.java#A.run.<callback:shapes.forEach> (likely, callback)
+com/acme/A.java:8 s.area -> com/acme/Base.java#Sq.area (likely, override)
+com/acme/A.java:8 shapes.stream -> external ?.stream ArrayList.stream
+com/acme/A.java:8 shapes.stream().map -> external ?.map ArrayList.stream().map
+com/acme/A.java:8 shapes.stream().map(Shape::area).forEach -> com/acme/A.java#A.use (likely, callback)
+com/acme/A.java:8 new Thread -> com/acme/A.java#A.run.<callback:Thread> (possible, callback)
+com/acme/A.java:8 log -> com/acme/A.java#A.log (likely, method)
+com/acme/A.java:8 new Thread(() -> log()).start -> external Thread.start
+com/acme/A.java:9 new Repo -> resolved com/acme/Base.java#Repo
+com/acme/A.java:9 log -> com/acme/A.java#A.log (likely, method)
+com/acme/A.java:9 r.save -> com/acme/A.java#A.run.<anonymous:Repo>.save (likely, method)
+com/acme/A.java:9 String.valueOf -> external String.valueOf
+com/acme/A.java:9 over -> com/acme/A.java#A.over (likely, method)
+com/acme/A.java:9 over -> com/acme/A.java#A.over~2 (likely, method)
+com/acme/A.java:9 Kind.ONE.go -> com/acme/Base.java#Kind.go (likely, method)
+com/acme/A.java:11 new A -> com/acme/A.java#A.A (certain, constructor)
+com/acme/A.java:11 new A(null).run -> com/acme/A.java#A.run (likely, method)
+com/acme/Base.java:2 tmpl -> com/acme/Base.java#Base.tmpl (likely, method)
+com/acme/Base.java:8 new Kind -> com/acme/Base.java#Kind.Kind (certain, constructor)
+com/acme/Base.java:8 new Kind -> com/acme/Base.java#Kind.Kind (certain, constructor)

@@ -1,0 +1,99 @@
+format: 1
+name: go
+version: "1"
+parsers:
+  - { file: go.wasm, extensions: [.go] }
+skip_dirs: [vendor, testdata]
+modules:
+  unit: directory
+  resolve: go
+meaning:
+  new_functions: [new, make]
+  primitives: [bool, string, byte, rune, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, uintptr, float32, float64, complex64, complex128]
+  static_types: true
+  structural_interfaces: true
+  strict_arity: true
+  conversions: true
+library:
+  Slice: { calls: all }
+  SliceStable: { calls: all }
+  append: { with: arguments, returns: joined }
+  SortFunc: { calls: all, with: arguments }
+  SortStableFunc: { calls: all, with: arguments }
+  IndexFunc: { calls: all, with: arguments }
+  ContainsFunc: { calls: all, with: arguments }
+  DeleteFunc: { calls: all, with: arguments, returns: self }
+  AfterFunc: { calls: all }
+  HandleFunc: { calls: all }
+  Handle: { calls: all }
+  Do: { calls: first }
+  Go: { calls: first }
+  Run: { calls: all }
+  Cleanup: { calls: first }
+  WalkDir: { calls: all }
+  Walk: { calls: all }
+  Inspect: { calls: all }
+nodes:
+  comment: { do: skip }
+  interpreted_string_literal: { do: literal, text: string }
+  raw_string_literal: { do: literal, text: string }
+  rune_literal: { do: literal, text: rune }
+  int_literal: { do: literal, text: number }
+  float_literal: { do: literal, text: number }
+  nil: { do: literal }
+  identifier: { do: name }
+  type_identifier: { do: name }
+  field_identifier: { do: name }
+  package_identifier: { do: name }
+  package_clause: { do: package, name: "*" }
+  import_spec: { do: import, source: path, alias: "name", wildcard: ":dot" }
+  selector_expression: { do: member, object: operand, name: field }
+  qualified_type: { do: member, object: package, name: name }
+  index_expression: { do: index, object: operand, key: index }
+  call_expression: { do: call, function: function, args: arguments }
+  function_declaration: { do: function, name: name, params: parameters, body: body, type: result }
+  method_declaration: { do: function, name: name, receiver: receiver, params: parameters, body: body, type: result }
+  method_elem: { do: function, name: name, params: parameters, type: result }
+  func_literal: { do: function, params: parameters, body: body, type: result, expression: true }
+  parameter_declaration: { do: param, name: name, type: type }
+  variadic_parameter_declaration: { do: param, name: name, type: type, rest: "'...'" }
+  type_parameter_declaration: { do: typeparam, name: name, type: type/* }
+  type_spec: { do: class, name: name, body: type, abstract: ":interface_type" }
+  type_alias: { do: alias, to: name, type: type }
+  field_declaration: { do: var, name: name, type: type }
+  type_elem: { do: var, name: ":package_identifier", type: "*" } # embedded interface
+  var_spec: { do: var, name: name, type: type, value: value }
+  const_spec: { do: var, name: name, type: type, value: value }
+  short_var_declaration: { do: assign, to: left, value: right, declares: true }
+  assignment_statement: { do: assign, to: left, value: right }
+  range_clause: { do: each, to: left, value: right, pairs: true }
+  receive_statement: { do: each, to: left, value: right }
+  type_switch_statement: { do: each, to: alias, value: value, text: scope }
+  composite_literal: { do: construct, type: type, body: body }
+  literal_value: { do: list }
+  literal_element: { do: value }
+  keyed_element: { do: pair, key: key, value: value }
+  expression_list: { do: list, single: true }
+  block: { do: scope }
+  if_statement: { do: scope }
+  for_statement: { do: scope }
+  expression_switch_statement: { do: scope }
+  type_case: { do: scope }
+  expression_case: { do: scope }
+  default_case: { do: scope }
+  communication_case: { do: scope }
+  return_statement: { do: return }
+  parenthesized_expression: { do: value }
+  unary_expression: { do: value }
+  type_assertion_expression: { do: value, value: operand, type: type }
+  type_conversion_expression: { do: call, type: type, args: operand } # f[*T](x) looks the same
+  pointer_type: { do: value }
+  parenthesized_type: { do: value }
+  slice_type: { do: container, value: element }
+  array_type: { do: container, value: element }
+  implicit_length_array_type: { do: container, value: element }
+  map_type: { do: container, value: value }
+  channel_type: { do: container, value: value }
+  function_type: { do: skip }
+  type_instantiation_expression: { do: generic, name: type, args: "*" }
+  generic_type: { do: generic, name: type, args: type_arguments }

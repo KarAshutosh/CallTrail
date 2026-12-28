@@ -1,0 +1,119 @@
+format: 1
+name: java
+version: "1"
+parsers:
+  - { file: java.wasm, extensions: [.java] }
+skip_dirs: [target, build, out]
+modules:
+  unit: package
+  resolve: package
+meaning:
+  primitives: [boolean, byte, char, short, int, long, float, double, void, String, Boolean, Integer, Long, Double, Float, Character, Short, Byte]
+  static_types: true
+  implicit_this: true
+  strict_arity: true
+  function_objects: true
+  transparent_types: [Optional, Supplier, Provider, CompletableFuture, Future]
+library:
+  add: { stores: true }
+  addAll: { merges: true }
+  putAll: { merges: true }
+  put: { stores: true }
+  offer: { stores: true }
+  push: { stores: true }
+  get: { returns: element }
+  getFirst: { returns: element }
+  getLast: { returns: element }
+  getOrDefault: { returns: element }
+  computeIfAbsent: { calls: all, returns: element }
+  remove: { returns: element }
+  poll: { returns: element }
+  peek: { returns: element }
+  pop: { returns: element }
+  next: { returns: element }
+  orElse: { returns: element }
+  orElseThrow: { returns: element }
+  findFirst: { returns: self }
+  findAny: { returns: self }
+  iterator: { returns: self }
+  stream: { returns: self }
+  values: { returns: self }
+  filter: { calls: first, with: elements, returns: self }
+  map: { calls: first, with: elements, returns: list }
+  flatMap: { calls: first, with: elements, returns: list }
+  collect: { returns: self }
+  toList: { returns: self }
+  sorted: { calls: first, with: elements, returns: self }
+  forEach: { calls: first, with: elements }
+  ifPresent: { calls: first, with: elements }
+  anyMatch: { calls: first, with: elements }
+  allMatch: { calls: first, with: elements }
+  noneMatch: { calls: first, with: elements }
+  submit: { calls: first }
+  execute: { calls: first }
+nodes:
+  line_comment: { do: skip }
+  block_comment: { do: skip }
+  modifiers: { do: skip }
+  marker_annotation: { do: skip }
+  annotation: { do: skip }
+  string_literal: { do: literal, text: String }
+  decimal_integer_literal: { do: literal, text: number }
+  null_literal: { do: literal }
+  identifier: { do: name }
+  type_identifier: { do: name }
+  this: { do: this }
+  super: { do: super }
+  package_declaration: { do: package, name: ":scoped_identifier | :identifier" }
+  import_declaration: { do: import, source: ":scoped_identifier | :identifier", wildcard: ":asterisk" }
+  field_access: { do: member, object: object, name: field }
+  scoped_type_identifier: { do: member, object: "*", name: ":type_identifier" }
+  array_access: { do: index, object: array, key: index }
+  method_invocation: { do: call, object: object, name: name, args: arguments }
+  object_creation_expression: { do: new, type: type, args: arguments, body: ":class_body" }
+  explicit_constructor_invocation: { do: call, function: constructor, args: arguments }
+  method_reference: { do: methodref, object: "*", name: ":identifier" }
+  method_declaration: { do: function, name: name, params: parameters, body: body, type: type, static: ":modifiers/'static'" }
+  constructor_declaration: { do: function, name: name, params: parameters, body: body, constructor: true }
+  compact_constructor_declaration: { do: function, name: name, body: body, constructor: true }
+  lambda_expression: { do: function, params: parameters, body: body, expression: true, lexical_this: true }
+  formal_parameter: { do: param, name: name, type: type }
+  spread_parameter: { do: param, name: ":variable_declarator/name", type: ":type_identifier | :generic_type | :array_type | :scoped_type_identifier", rest: "." }
+  receiver_parameter: { do: skip }
+  type_parameter: { do: typeparam, name: ":type_identifier", type: ":type_bound/*" }
+  class_declaration: { do: class, name: name, body: body, bases: "superclass/* | interfaces/:type_list/*" }
+  interface_declaration: { do: class, name: name, body: body, bases: ":extends_interfaces/:type_list/*", interface: true }
+  enum_declaration: { do: class, name: name, body: body, bases: interfaces/:type_list/* }
+  record_declaration: { do: class, name: name, body: body, params: parameters, bases: interfaces/:type_list/* }
+  annotation_type_declaration: { do: class, name: name, body: body, interface: true }
+  enum_constant: { do: var, name: name, args: arguments, text: enum }
+  field_declaration: { do: var, items: declarator, type: type }
+  local_variable_declaration: { do: var, items: declarator, type: type }
+  variable_declarator: { do: var, name: name, value: value }
+  resource: { do: var, name: name, type: type, value: value }
+  assignment_expression: { do: assign, to: left, value: right }
+  instanceof_expression: { do: var, name: name, type: right }
+  type_pattern: { do: var, name: ":identifier", type: ":type_identifier | :generic_type" }
+  enhanced_for_statement: { do: each, to: name, value: value, type: type, text: scope }
+  for_statement: { do: scope }
+  try_with_resources_statement: { do: scope }
+  catch_clause: { do: scope }
+  catch_formal_parameter: { do: var, name: name, type: ":catch_type" }
+  block: { do: scope }
+  constructor_body: { do: scope }
+  switch_block: { do: scope }
+  return_statement: { do: return }
+  yield_statement: { do: value }
+  parenthesized_expression: { do: value }
+  ternary_expression: { do: value }
+  switch_expression: { do: value }
+  cast_expression: { do: value, value: value, type: type }
+  array_initializer: { do: list }
+  array_creation_expression: { do: value, value: value }
+  array_type: { do: container, value: element }
+  generic_type: { do: generic, name: ":type_identifier | :scoped_type_identifier", args: ":type_arguments" }
+  wildcard: { do: value }
+  integral_type: { do: literal }
+  floating_point_type: { do: literal }
+  boolean_type: { do: literal }
+  void_type: { do: literal }

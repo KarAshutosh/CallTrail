@@ -1,0 +1,11 @@
+a.js:3 def -> b.ts#default (certain, name)
+a.js:3 bb -> b.ts#b (certain, name)
+a.js:3 x -> c.js#x (likely, value)
+a.js:3 new K -> resolved b.ts#K
+a.js:3 k.go -> b.ts#K.go (likely, method)
+a.js:3 [bb].map -> a.js#main.<callback:bb.map> (likely, callback)
+a.js:3 f -> b.ts#b (likely, value)
+a.js:3 app.get -> a.js#main.<callback:app.get> (possible, callback)
+a.js:3 k.stop -> b.ts#K.stop (likely, method)
+b.ts:2 cb -> a.js#main.<callback:bb> (likely, value)
+b.ts:3 this.stop -> b.ts#K.stop (likely, method)

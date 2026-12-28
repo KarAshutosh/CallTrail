@@ -1,0 +1,38 @@
+app/db.py:2 self.open -> app/db.py#Base.open (possible, method) app/db.py#Pg.open (possible, override)
+app/db.py:6 helper -> app/db.py#helper (certain, name)
+main.py:5 f -> main.py#run (likely, value)
+main.py:7 @deco -> main.py#deco (certain, name)
+main.py:9 Pg -> app/db.py#Pg.__init__ (certain, constructor)
+main.py:9 p.connect -> app/db.py#Base.connect (likely, method)
+main.py:9 cb -> app/db.py#helper (likely, value)
+main.py:9 d.helper -> app/db.py#helper (certain, name)
+main.py:10 os.path.join -> external os.path.join
+main.py:11 unknown_thing.go -> external unknown_thing.go
+main.py:12 run -> main.py#deco.wrap (certain, name)
+main.py:13 handlers[k] -> app/db.py#helper (possible, value) main.py#b (possible, value)
+main.py:14 run -> main.py#deco.wrap (certain, name)
+main.py:15 f -> app/db.py#helper (possible, value) main.py#dispatch (possible, value)
+protocols.py:34 cls -> protocols.py#Savings.__init__ (likely, constructor)
+protocols.py:39 super().__init__ -> resolved protocols.py#Account
+protocols.py:47 Lock -> resolved protocols.py#Lock
+protocols.py:47 Lock() as lock [__enter__] -> protocols.py#Lock.__enter__ (likely, method)
+protocols.py:47 Lock() as lock [__exit__] -> protocols.py#Lock.__exit__ (likely, method)
+protocols.py:48 lock.held -> protocols.py#Lock.held (likely, method)
+protocols.py:49 Money -> resolved protocols.py#Money
+protocols.py:49 Money() + Money() [__add__] -> protocols.py#Money.__add__ (likely, method)
+protocols.py:49 Money -> resolved protocols.py#Money
+protocols.py:50 len -> external len
+protocols.py:50 len(Money()) [__len__] -> protocols.py#Money.__len__ (likely, method)
+protocols.py:50 Money -> resolved protocols.py#Money
+protocols.py:51 Account -> resolved protocols.py#Account
+protocols.py:52 a.total -> protocols.py#Account.total (likely, property)
+protocols.py:53 a.total -> protocols.py#Account.total.setter (likely, property)
+protocols.py:54 Savings.make -> protocols.py#Account.make (likely, method)
+protocols.py:55 partial -> protocols.py#job (possible, callback)
+protocols.py:55 partial(job, 1) -> protocols.py#job (likely, value)
+protocols.py:56 kwargs["f"] -> protocols.py#job (likely, value)
+protocols.py:57 list -> external list
+protocols.py:57 map -> protocols.py#job (likely, callback)
+protocols.py:58 getattr -> external getattr
+protocols.py:58 getattr(lock, "held") -> protocols.py#Lock.held (likely, method)
+protocols.py:61 main -> protocols.py#main (certain, name)

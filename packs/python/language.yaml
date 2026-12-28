@@ -1,0 +1,143 @@
+format: 1
+name: python
+version: "1"
+parsers:
+  - { file: python.wasm, extensions: [.py, .pyw] }
+skip_dirs: [__pycache__, venv, env, site-packages, node_modules, build, dist]
+modules:
+  unit: file
+  resolve: dotted
+  extensions: [.py, .pyw]
+  index: [__init__.py]
+  roots: [src, lib]
+meaning:
+  self_parameter: true
+  constructors: [__init__, __new__, __post_init__]
+  call_method: __call__
+  super_call: super
+  static_markers: [staticmethod]
+  class_markers: [classmethod]
+  property_markers: [property, cached_property, functools.cached_property, abc.abstractproperty]
+  hidden_markers: [.setter, .deleter]
+  setter_markers: [.setter]
+  get_attribute: getattr
+  wrappers: [functools.partial, functools.wraps, functools.update_wrapper, functools.lru_cache, functools.cache, staticmethod, classmethod, asyncio.create_task, asyncio.gather, asyncio.wait_for, asyncio.shield, contextlib.closing, reversed, set, iter]
+  index_get: __getitem__
+  index_set: __setitem__
+  argument_methods:
+    { len: __len__, str: __str__, repr: __repr__, bool: __bool__, int: __int__, float: __float__, hash: __hash__, abs: __abs__,
+      iter: __iter__, next: __next__, reversed: __reversed__, format: __format__, print: __str__, list: __iter__, tuple: __iter__,
+      set: __iter__, sorted: __iter__, sum: __iter__, min: __iter__, max: __iter__, any: __iter__, all: __iter__, enumerate: __iter__, dir: __dir__, round: __round__, bytes: __bytes__ }
+  transparent_types: [Optional, Union, Annotated, Final, ClassVar, Awaitable]
+library:
+  append: { stores: true }
+  add: { stores: true }
+  insert: { stores: true }
+  extend: { merges: true }
+  update: { merges: true }
+  sort: { calls: first, with: elements }
+  map: { calls: first, with: arguments, returns: list }
+  filter: { calls: first, with: arguments, returns: self }
+  sorted: { calls: all, with: arguments, returns: self }
+  min: { calls: all, with: arguments, returns: element }
+  max: { calls: all, with: arguments, returns: element }
+  reduce: { calls: first, with: arguments, returns: results }
+  next: { calls: first, returns: element, with: arguments }
+  list: { with: arguments, returns: self, calls: first }
+  tuple: { with: arguments, returns: self, calls: first }
+  setdefault: { stores: true, returns: element }
+  get: { returns: element }
+  pop: { returns: element }
+  popleft: { returns: element }
+  popitem: { returns: element }
+  copy: { returns: self }
+  values: { returns: self }
+  items: { returns: entries }
+  submit: { calls: first }
+  add_done_callback: { calls: first }
+  apply_async: { calls: first }
+  run_in_executor: { calls: all }
+implicit:
+  with_item: # a with statement calls both, whatever happens inside
+    - { on: ":as_pattern/* | value", call: [__enter__], to: ":as_pattern/alias" }
+    - { on: ":as_pattern/* | value", call: [__exit__] }
+    - { on: ":as_pattern/* | value", call: [__aenter__], to: ":as_pattern/alias" }
+    - { on: ":as_pattern/* | value", call: [__aexit__] }
+  for_statement: &loop
+    - { on: right, call: [__iter__, __next__], to: left }
+    - { on: right, call: [__aiter__, __anext__], to: left, when: "'async'" }
+  for_in_clause: *loop
+  binary_operator:
+    - { on: left, with: right, operator: &binary { "+": __add__, "-": __sub__, "*": __mul__, "/": __truediv__, "//": __floordiv__, "%": __mod__, "**": __pow__, "@": __matmul__, "&": __and__, "|": __or__, "^": __xor__, "<<": __lshift__, ">>": __rshift__ } }
+    - { on: right, with: left, operator: { "+": __radd__, "-": __rsub__, "*": __rmul__, "/": __rtruediv__, "//": __rfloordiv__, "%": __rmod__, "**": __rpow__, "@": __rmatmul__, "&": __rand__, "|": __ror__, "^": __rxor__ } }
+  augmented_assignment:
+    - { on: left, with: right, operator: { "+=": __iadd__, "-=": __isub__, "*=": __imul__, "/=": __itruediv__, "|=": __ior__, "&=": __iand__, "@=": __imatmul__ } }
+    - { on: left, with: right, operator: { "+=": __add__, "-=": __sub__, "*=": __mul__, "/=": __truediv__, "|=": __or__, "&=": __and__, "@=": __matmul__ } }
+  comparison_operator:
+    - { on: "*", operator: { "==": __eq__, "!=": __ne__, "<": __lt__, "<=": __le__, ">": __gt__, ">=": __ge__ } }
+  unary_operator:
+    - { on: argument, operator: { "-": __neg__, "+": __pos__, "~": __invert__ } }
+  not_operator:
+    - { on: argument, call: [__bool__] }
+  interpolation:
+    - { on: expression, call: [__str__] }
+  await:
+    - { on: "*", call: [__await__] }
+nodes:
+  comment: { do: skip }
+  string: { do: literal, text: string }
+  concatenated_string: { do: literal, text: string }
+  integer: { do: literal, text: number }
+  float: { do: literal, text: number }
+  identifier: { do: name }
+  attribute: { do: member, object: object, name: attribute }
+  subscript: { do: index, object: value, key: subscript }
+  call: { do: call, function: function, args: arguments }
+  function_definition: { do: function, name: name, params: parameters, body: body, type: return_type }
+  lambda: { do: function, params: parameters, body: body, expression: true }
+  class_definition: { do: class, name: name, bases: superclasses/*, body: body }
+  decorated_definition: { do: decorated, definition: definition, markers: ":decorator" }
+  typed_parameter: { do: param, name: ":identifier | :list_splat_pattern/:identifier | :dictionary_splat_pattern/:identifier", type: type, rest: ":list_splat_pattern | :dictionary_splat_pattern" }
+  default_parameter: { do: param, name: name, default: value }
+  typed_default_parameter: { do: param, name: name, type: type, default: value }
+  keyword_separator: { do: skip }
+  positional_separator: { do: skip }
+  list_splat_pattern: { do: spread }
+  dictionary_splat_pattern: { do: spread }
+  list_splat: { do: spread }
+  dictionary_splat: { do: spread }
+  keyword_argument: { do: keyword, key: name, value: value }
+  assignment: { do: assign, to: left, value: right, type: type, declares: true }
+  named_expression: { do: assign, to: name, value: value, declares: true }
+  type_alias_statement: { do: alias, to: left/*, type: right/* }
+  for_statement: { do: each, to: left, value: right }
+  for_in_clause: { do: each, to: left, value: right }
+  as_pattern: { do: alias, to: alias, value: "*" }
+  as_pattern_target: { do: value }
+  global_statement: { do: global, name: ":identifier" }
+  nonlocal_statement: { do: global, name: ":identifier" }
+  return_statement: { do: return }
+  yield: { do: yield }
+  await: { do: await }
+  parenthesized_expression: { do: value }
+  conditional_expression: { do: value }
+  boolean_operator: { do: value }
+  expression_list: { do: list }
+  pattern_list: { do: list }
+  tuple_pattern: { do: list }
+  list_pattern: { do: list }
+  list: { do: list }
+  tuple: { do: list }
+  set: { do: list }
+  dictionary: { do: object }
+  pair: { do: pair, key: key, value: value }
+  list_comprehension: { do: comprehension, body: body }
+  set_comprehension: { do: comprehension, body: body }
+  generator_expression: { do: comprehension, body: body }
+  dictionary_comprehension: { do: comprehension, body: body/value }
+  type: { do: value }
+  binary_operator: { do: value }
+  generic_type: { do: generic, name: ":identifier", args: ":type_parameter" }
+  import_statement: { do: import, modules: true, items: name }
+  aliased_import: { do: alias, value: name, to: alias }
+  import_from_statement: { do: import, source: module_name, items: name, wildcard: ":wildcard_import" }

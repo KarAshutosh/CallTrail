@@ -1,0 +1,114 @@
+format: 1
+name: c-cpp
+version: "1"
+parsers:
+  - { file: c.wasm, extensions: [.c] }
+  - { file: cpp.wasm, extensions: [.cc, .cpp, .cxx, .c++, .h, .hh, .hpp, .hxx, .inl, .ipp] }
+skip_dirs: [build, out, third_party, CMakeFiles]
+repairs:
+  # queue.h and tree.h fields: TAILQ_ENTRY(channel) entry;
+  - '\b[A-Z]+_(HEAD|ENTRY)\([^()\n]*\)[ \t]*\w*[ \t]*;?'
+  # the second branch of #if ... #else ... #endif, when it holds no other #if
+  - '^[ \t]*#[ \t]*else\b[^#]*#[ \t]*endif\b.*$'
+  # what is left of the conditions
+  - '^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*\\\r?\n)*.*$'
+  # macros used like keywords, such as __BEGIN_DECLS or __dead
+  - '^[ \t]*[A-Z_][A-Z0-9_]{3,}[ \t]*$'
+  - '\b__\w+\b(\(\([^\n]*\)\))?'
+modules:
+  unit: file
+  resolve: include
+meaning:
+  static_types: true
+  implicit_this: true
+  constructors: ["<class>"]
+  call_method: operator()
+  global_linkage: true
+  tag_namespace: true
+  pointer_index: true
+  strict_arity: true
+  construct_on_declare: true
+  transparent_types: [unique_ptr, shared_ptr, weak_ptr, optional, reference_wrapper, function]
+library:
+  push_back: { stores: true }
+  emplace_back: { stores: true }
+  push: { stores: true }
+  insert: { stores: true }
+  at: { returns: element }
+  front: { returns: element }
+  back: { returns: element }
+  top: { returns: element }
+  begin: { returns: element }
+  end: { returns: element }
+  get: { returns: self }
+  qsort: { calls: all }
+  bsearch: { calls: all }
+  atexit: { calls: first }
+  signal: { calls: all }
+  pthread_create: { calls: all }
+  for_each: { calls: all }
+  transform: { calls: all }
+  sort: { calls: all }
+  thread: { calls: first }
+  async: { calls: all }
+nodes:
+  comment: { do: skip }
+  string_literal: { do: literal, text: string }
+  concatenated_string: { do: literal, text: string }
+  char_literal: { do: literal, text: char }
+  number_literal: { do: literal, text: number }
+  "null": { do: literal }
+  identifier: { do: name }
+  type_identifier: { do: name }
+  field_identifier: { do: name }
+  namespace_identifier: { do: name }
+  this: { do: this }
+  preproc_include: { do: import, source: path }
+  preproc_function_def: { do: macro, name: name, params: parameters, body: value, text: "void calltrail_macro(){%;}" }
+  function_definition: { do: function, name: declarator, body: body, type: type, local: ":storage_class_specifier" }
+  function_declarator: { do: declarator, name: declarator, params: parameters, calls: true }
+  pointer_declarator: { do: declarator, name: declarator }
+  reference_declarator: { do: declarator, name: "*" }
+  parenthesized_declarator: { do: declarator, name: "*" }
+  attributed_declarator: { do: declarator, name: "*" }
+  array_declarator: { do: declarator, name: declarator, text: array }
+  parameter_declaration: { do: param, name: declarator, type: type }
+  optional_parameter_declaration: { do: param, name: declarator, type: type, default: default_value }
+  type_parameter_declaration: { do: typeparam, name: ":type_identifier" }
+  lambda_expression: { do: function, params: declarator/parameters, body: body, expression: true, lexical_this: true }
+  declaration: { do: var, items: declarator, type: type, local: ":storage_class_specifier" }
+  field_declaration: { do: var, items: declarator, type: type, local: ":storage_class_specifier" }
+  init_declarator: { do: var, name: declarator, value: value }
+  type_definition: { do: alias, to: declarator, type: type }
+  alias_declaration: { do: alias, to: name, type: type }
+  struct_specifier: { do: class, name: name, body: body, bases: ":base_class_clause/*", text: struct }
+  class_specifier: { do: class, name: name, body: body, bases: ":base_class_clause/*", text: struct }
+  union_specifier: { do: class, name: name, body: body, text: struct }
+  access_specifier: { do: skip }
+  namespace_definition: { do: namespace, name: name, body: body }
+  qualified_identifier: { do: member, object: scope, name: name }
+  field_expression: { do: member, object: argument, name: field }
+  subscript_expression: { do: index, object: argument, key: index | indices/* }
+  call_expression: { do: call, function: function, args: arguments }
+  new_expression: { do: new, type: type, args: arguments }
+  template_function: { do: generic, name: name, args: arguments }
+  template_method: { do: generic, name: name, args: arguments }
+  template_type: { do: generic, name: name, args: arguments }
+  type_descriptor: { do: value, value: type }
+  primitive_type: { do: literal }
+  sized_type_specifier: { do: literal }
+  assignment_expression: { do: assign, to: left, value: right }
+  argument_list: { do: list, text: arguments }
+  initializer_list: { do: list }
+  initializer_pair: { do: pair, key: designator, value: value }
+  field_designator: { do: value }
+  compound_literal_expression: { do: construct, type: type, body: value }
+  for_range_loop: { do: each, to: declarator, value: right, type: type, text: scope }
+  for_statement: { do: scope }
+  compound_statement: { do: scope }
+  return_statement: { do: return }
+  parenthesized_expression: { do: value }
+  conditional_expression: { do: value }
+  pointer_expression: { do: value }
+  comma_expression: { do: value }
+  cast_expression: { do: value, value: value, type: type }
