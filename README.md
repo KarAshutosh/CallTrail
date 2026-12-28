@@ -124,4 +124,8 @@ user cache folder (`calltrail`), which can be deleted at any time.
 
 Adding a language needs no rebuild: see [LANGUAGES.md](LANGUAGES.md).
 
-Licences of included software are in `THIRD-PARTY.txt`.
+## Licence
+
+Copyright 2026 Ashutosh K. Calltrail is available under the
+[Apache License 2.0](LICENSE). The software it includes keeps its own licences,
+listed in [THIRD-PARTY.txt](THIRD-PARTY.txt).
