@@ -20,7 +20,7 @@ import (
 	"calltrail/internal/syntax"
 )
 
-const version = "0.1.0"
+const version = graph.Version
 
 const usage = `calltrail builds a call graph from source code without running it.
 
@@ -251,7 +251,7 @@ func scan(ctx context.Context, o options, dir string) (*graph.Graph, error) {
 		return nil, err
 	}
 	defer rt.Close(ctx)
-	return engine.Scan(ctx, engine.Options{Root: root, Packs: packs, Rules: rf, Tool: version, Runtime: rt})
+	return engine.Scan(ctx, engine.Options{Files: os.DirFS(root), Packs: packs, Rules: rf, Tool: version, Runtime: rt})
 }
 
 func scanCommand(ctx context.Context, o options, dir string, stdout, stderr io.Writer) error {

@@ -12,6 +12,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"path"
 	"runtime"
 	"slices"
@@ -25,7 +26,7 @@ import (
 )
 
 type Options struct {
-	Root    string
+	Files   fs.FS // the project
 	Packs   []*pack.Pack
 	Rules   *rules.File
 	Tool    string
@@ -52,6 +53,7 @@ type file struct {
 
 	includes []*module
 	closure  []*module // every module included directly or not
+	view     *view
 }
 
 func newFile(path string) *file {
@@ -200,6 +202,7 @@ type engine struct {
 	problems []graph.Problem
 
 	returnRules map[string]nodeID // by outside function
+	sitesOf     map[*file][]*site
 
 	solver
 }
@@ -238,7 +241,10 @@ func Scan(ctx context.Context, opt Options) (*graph.Graph, error) {
 		return nil, err
 	}
 	e.run()
-	return e.report(), nil
+	entries := e.findEntries()
+	g := e.report()
+	g.Entries = entries
+	return g, nil
 }
 
 // loadFiles finds, parses and groups the source files.

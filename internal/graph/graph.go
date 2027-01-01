@@ -9,7 +9,10 @@ import (
 	"strings"
 )
 
-const Format = "calltrail/1"
+const (
+	Format  = "calltrail/1"
+	Version = "0.2.0"
+)
 
 type Graph struct {
 	Format    string     `json:"format"`
@@ -18,6 +21,7 @@ type Graph struct {
 	Summary   Summary    `json:"summary"`
 	Functions []Function `json:"functions"`
 	Calls     []Call     `json:"calls"`
+	Entries   []Entry    `json:"entries"`
 	Rules     Rules      `json:"rules"`
 	Problems  []Problem  `json:"problems"`
 }
@@ -64,6 +68,20 @@ type Call struct {
 	Incomplete bool      `json:"incomplete,omitempty"` // more values came here than were followed
 	Why        string    `json:"why,omitempty"`
 	Removed    []Removed `json:"removed,omitempty"`
+	When       []string  `json:"when,omitempty"`    // conditions and loops around the call, outermost first
+	Request    string    `json:"request,omitempty"` // the address it asks for, such as GET /users/*
+}
+
+// Entry is a place where the program starts to run code because of something
+// outside the code: a request, a click, a page that opens.
+type Entry struct {
+	Kind string   `json:"kind"`         // route, middleware, page, event, render or lifecycle
+	Name string   `json:"name"`         // GET /users/:id, /login, click, ngOnInit
+	Of   string   `json:"of,omitempty"` // the class it belongs to
+	File string   `json:"file"`
+	Line int      `json:"line"`
+	From string   `json:"from,omitempty"` // the function that sets it up
+	To   []string `json:"to"`             // the functions that run. For a route, the last one answers
 }
 
 type Target struct {

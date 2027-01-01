@@ -234,6 +234,7 @@ func (e *engine) report() *graph.Graph {
 	used := map[*function]bool{}
 	for _, s := range e.sites {
 		if c, ok := e.reportCall(s); ok {
+			c.When, c.Request = s.f.around(s), s.request
 			g.Calls = append(g.Calls, c)
 			used[s.fn] = true
 			for _, t := range c.Targets {
@@ -326,7 +327,7 @@ func (e *engine) reportCall(s *site) (graph.Call, bool) {
 	links = slices.DeleteFunc(slices.Clone(links), func(l *link) bool { return l.rule == "" && e.replaced(l.fn, s) })
 	direct := 0
 	for _, l := range links {
-		if l.reason != "callback" {
+		if l.reason != "callback" && l.reason != "address" {
 			direct++
 		}
 	}
@@ -340,7 +341,7 @@ func (e *engine) reportCall(s *site) (graph.Call, bool) {
 		switch {
 		case l.rule != "":
 			t.Confidence = "rule"
-		case l.reason == "callback":
+		case l.reason == "callback" || l.reason == "address":
 			t.Confidence = l.confidence
 		case l.reason == "name match" || direct > 1:
 			t.Confidence = "possible"

@@ -31,6 +31,8 @@ typing mistake does not go unnoticed.
 | `meaning` | Facts about the language, such as the constructor's name |
 | `library` | Library methods that call, store or return their arguments |
 | `implicit` | Methods called by syntax, such as `+` or `with` |
+| `when` | Syntax that decides whether code runs: `word`, and the fields `test`, `else` and `body` |
+| `web` | Patterns for routes, requests, decorators with addresses, and templates |
 | `nodes` | The role of each syntax node |
 
 Each entry in `nodes` has a role, `do`, and says where its parts are:

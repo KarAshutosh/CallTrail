@@ -26,6 +26,7 @@ options. Answers are JSON on standard output; the summary goes to standard error
 |---|---|
 | `functions` | Every function that is called or calls, with file and lines. `path#Class.method` is its id |
 | `calls` | Every call site: where it is, `status`, and its `targets` |
+| `entries` | Where code starts to run because of something outside it: routes, pages, events in HTML templates |
 | `rules` | Which corrections were used, and which matched nothing |
 | `problems` | Files that were skipped or could not be read completely |
 
@@ -41,6 +42,28 @@ A call is `resolved` (reaches the project's code), `external` (a library) or
 
 They are about what the line calls *if it runs*; the tool does not work out
 whether a line ever runs. Use `-min likely` to leave out the guesses.
+
+`when` lists the conditions and loops around a call, outermost first, such as
+`if user.isAdmin`, `else x > 1`, `loop` or `on error`. Calls are in the order of
+the code. An earlier `return` and `a && f()` are not in `when`.
+
+### Requests and routes
+
+`request` is the address a call asks for, such as `GET /users/*`. When exactly one
+route in the project has that method and address, the call is linked to the
+functions that answer it, with the reason `address`. An address is read through
+fields and constants of the same file (`this.host + '/login'`). A wrapper such as
+`asyncHandler(save)` stands for `save`.
+
+| Language | Routes | Requests |
+|---|---|---|
+| JavaScript/TypeScript | Express and similar, Nest | `http.get`, `axios`, `fetch`; Angular templates and pages |
+| Python | Flask, FastAPI, Django (`path`) | `requests`, `httpx` |
+| Go | `net/http`, Gin, Chi and similar | `http.Get` |
+| Java | Spring | |
+
+The patterns are in the `web` and `when` sections of each `language.yaml`.
+
 `incomplete: true` marks a call with so many candidates that some were dropped.
 
 The same files, rules, language files and program version give the same bytes,
@@ -118,6 +141,9 @@ tests but were not measured against a reference.
 go test ./...
 ./build.sh      # dist/ for macOS, Linux and Windows, on Intel and ARM
 ```
+
+`dist/browser/` runs in a web page, in a worker: `calltrail.js` explains how. It gives
+the same graph as the program.
 
 The first scan with a language compiles its parser and keeps the result in your
 user cache folder (`calltrail`), which can be deleted at any time.

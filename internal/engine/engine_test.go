@@ -45,7 +45,7 @@ func scanDir(t *testing.T, root, ruleText string) (*graph.Graph, error) {
 		t.Fatal(err)
 	}
 	defer rt.Close(ctx)
-	return Scan(ctx, Options{Root: root, Packs: packs, Rules: rf, Tool: "test", Runtime: rt})
+	return Scan(ctx, Options{Files: os.DirFS(root), Packs: packs, Rules: rf, Tool: "test", Runtime: rt})
 }
 
 func write(t *testing.T, files map[string]string) string {
@@ -354,5 +354,115 @@ func TestTerminates(t *testing.T) {
 	}
 	if len(g.Calls) == 0 {
 		t.Error("no calls")
+	}
+}
+
+// entries writes each entry on one line.
+func entries(g *graph.Graph) string {
+	var b strings.Builder
+	for _, x := range g.Entries {
+		fmt.Fprintf(&b, "%s:%d %s %s", x.File, x.Line, x.Kind, x.Name)
+		if x.Of != "" {
+			b.WriteString(" of " + x.Of)
+		}
+		b.WriteString(" -> " + strings.Join(x.To, ", ") + "\n")
+	}
+	return b.String()
+}
+
+func TestEntries(t *testing.T) {
+	dir := write(t, map[string]string{
+		"server.js": `const wrap = (f) => (q, s) => f(q, s)
+function check () {}
+function save () {}
+function one () {}
+const app = express()
+app.post('/users', check, wrap(save))
+app.get('/users/:id', one)
+app.use('/users', check)
+app.get('/a/:x', one)
+app.get('/a/:y', save)
+`,
+		"web/login.ts": `@Component({ selector: 'x', templateUrl: './login.html' })
+export class Login {
+  host = env.server + '/users'
+  ngOnInit () { this.http.get(this.host + '/' + this.id) }
+  send () { this.http.post(` + "`${this.host}`" + `, {}) }
+  title () { return 'x' }
+  unclear () { this.http.get('/a/1') }
+}
+`,
+		"web/login.html": "<h1>{{ title() }}</h1>\n<form (ngSubmit)=\"send()\"><a (click)=\"other.send()\"></a></form>\n",
+		"web/routes.ts":  "import { Login } from './login'\nconst r = [{ path: 'login', component: Login }]\n",
+		"api/a.py":       "@app.route('/py/<int:x>', methods=['GET', 'PUT'])\ndef py(x): pass\n",
+		"api/A.java":     "@RequestMapping(\"/owners\")\nclass A {\n  @GetMapping(\"/{id}\")\n  void find() {}\n}\n",
+		"api/a.go":       "package main\n\nimport \"net/http\"\n\nfunc list(w http.ResponseWriter, r *http.Request) {}\n\nfunc main() { http.HandleFunc(\"GET /go\", list) }\n",
+	})
+	g, err := scanDir(t, dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `api/A.java:3 route GET /owners/{id} -> api/A.java#A.find
+api/a.go:7 route GET /go -> api/a.go#list
+api/a.py:2 route GET /py/<int:x> -> api/a.py#py
+api/a.py:2 route PUT /py/<int:x> -> api/a.py#py
+server.js:6 route POST /users -> server.js#check, server.js#save
+server.js:7 route GET /users/:id -> server.js#one
+server.js:8 middleware USE /users -> server.js#check
+server.js:9 route GET /a/:x -> server.js#one
+server.js:10 route GET /a/:y -> server.js#save
+web/login.html:1 render text of web/login.ts#Login -> web/login.ts#Login.title
+web/login.html:2 event ngSubmit of web/login.ts#Login -> web/login.ts#Login.send
+web/login.ts:4 lifecycle ngOnInit of web/login.ts#Login -> web/login.ts#Login.ngOnInit
+web/routes.ts:2 page /login of web/login.ts#Login -> 
+`
+	if got := entries(g); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	links := map[string]string{}
+	for _, c := range g.Calls {
+		if c.Request != "" {
+			var to []string
+			for _, x := range c.Targets {
+				to = append(to, x.To+" "+x.Reason)
+			}
+			links[c.Request] = strings.Join(to, ", ")
+		}
+	}
+	for request, to := range map[string]string{"GET /users/*": "server.js#one address", "POST /users": "server.js#check address, server.js#save address", "GET /a/1": "server.js#one address, server.js#save address"} {
+		if got, ok := links[request]; !ok || got != to {
+			t.Errorf("%s reaches %q, want %q", request, got, to)
+		}
+	}
+}
+
+func TestWhen(t *testing.T) {
+	dir := write(t, map[string]string{
+		"a.js":   "function f (x) {\n  if (test(x)) { a() } else if (x > 1) { b() } else c()\n  for (const y of list()) { items.forEach(() => { if (y) d() }) }\n  try { e() } catch (err) { g() }\n}\n",
+		"a.py":   "def f(x):\n    if x: a()\n    elif y: b()\n    else: c()\n",
+		"a.go":   "package a\n\nfunc f(x int) {\n\tif x > 1 {\n\t\ta()\n\t} else {\n\t\tb()\n\t}\n}\n",
+		"A.java": "class A { void f() { while (go()) { a(); } } }\n",
+		"bad.c":  "void f(int x) { if (x) { ) @ a(); } }\n",
+		"a.c":    "void f(int x) { if (x) a(); else b(); switch (x) { case 1: c(); } }\n",
+	})
+	g, err := scanDir(t, dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range g.Calls {
+		got = append(got, c.File+" "+c.Text+": "+strings.Join(c.When, " / "))
+	}
+	want := []string{
+		"A.java go: ", "A.java a: while go()",
+		"a.c a: if x", "a.c b: else x", "a.c c: case 1",
+		"a.go a: if x > 1", "a.go b: else x > 1",
+		"a.js test: ", "a.js a: if test(x)", "a.js b: else test(x) / if x > 1", "a.js c: else test(x) / else x > 1",
+		"a.js list: ", "a.js items.forEach: loop", "a.js d: loop / if y", "a.js e: ", "a.js g: on error",
+		"a.py a: if x", "a.py b: else x / if y", "a.py c: else x",
+		"bad.c a: if x",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

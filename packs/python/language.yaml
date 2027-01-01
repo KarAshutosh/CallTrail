@@ -83,6 +83,19 @@ implicit:
     - { on: expression, call: [__str__] }
   await:
     - { on: "*", call: [__await__] }
+when:
+  if_statement: &if { word: if, test: condition, else: alternative }
+  elif_clause: { word: if, test: condition }
+  conditional_expression: { word: if }
+  while_statement: { word: while, test: condition }
+  for_statement: { word: loop, body: body }
+  case_clause: { word: case, test: alternative }
+  except_clause: { word: on error }
+  finally_clause: { word: finally }
+web:
+  routes: '^(?:path|re_path)$' # Django
+  requests: '(?:^|\.)(?:requests|httpx|session|client)\.(?P<verb>get|post|put|patch|delete|head|options)$'
+  marks: '@[\w.]+\.(?P<verb>route|get|post|put|patch|delete|websocket)\(\s*[rf]?["''](?P<path>[^"''\n]*)["''](?:[^\n]*?methods\s*=\s*[\[(](?P<verbs>[^\])]*))?' # Flask, FastAPI
 nodes:
   comment: { do: skip }
   string: { do: literal, text: string }

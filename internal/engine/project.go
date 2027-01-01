@@ -6,9 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -44,12 +42,7 @@ func (e *engine) discover() ([]foundFile, error) {
 		ignore = append(ignore, re.MatchString)
 	}
 	var out []foundFile
-	err := filepath.WalkDir(e.opt.Root, func(p string, d fs.DirEntry, err error) error {
-		rel, relErr := filepath.Rel(e.opt.Root, p)
-		if relErr != nil {
-			return relErr
-		}
-		rel = filepath.ToSlash(rel)
+	err := fs.WalkDir(e.opt.Files, ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if rel == "." {
 				return err
@@ -93,15 +86,14 @@ func (e *engine) discover() ([]foundFile, error) {
 }
 
 func (e *engine) readSource(rel string) ([]byte, error) {
-	p := filepath.Join(e.opt.Root, filepath.FromSlash(rel))
-	info, err := os.Stat(p)
+	info, err := fs.Stat(e.opt.Files, rel)
 	if err != nil {
 		return nil, errors.New("cannot be read")
 	}
 	if info.Size() > maxSource {
 		return nil, fmt.Errorf("larger than %d MB", maxSource>>20)
 	}
-	b, err := os.ReadFile(p)
+	b, err := fs.ReadFile(e.opt.Files, rel)
 	if err != nil {
 		return nil, errors.New("cannot be read")
 	}
@@ -151,7 +143,7 @@ func (e *engine) readConfig(l *lang) *projectConfig {
 	sort.Strings(sorted)
 	c.folders = sorted
 	read := func(dir, name string) []byte {
-		b, _ := os.ReadFile(filepath.Join(e.opt.Root, filepath.FromSlash(dir), name))
+		b, _ := fs.ReadFile(e.opt.Files, path.Join(dir, name))
 		return b
 	}
 	for _, d := range sorted {

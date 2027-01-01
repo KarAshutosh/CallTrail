@@ -33,6 +33,16 @@ library:
   WalkDir: { calls: all }
   Walk: { calls: all }
   Inspect: { calls: all }
+when:
+  if_statement: { word: if, test: condition, else: alternative }
+  for_statement: { word: loop, body: body }
+  expression_case: { word: case, test: value }
+  type_case: { word: case, test: type }
+  default_case: { word: case other }
+  communication_case: { word: case, test: communication }
+web:
+  routes: '(?:^|\.)(?P<verb>HandleFunc|Handle|GET|POST|PUT|PATCH|DELETE|Get|Post|Put|Patch|Delete)$'
+  requests: '^http\.(?P<verb>Get|Post|Head)$'
 nodes:
   comment: { do: skip }
   interpreted_string_literal: { do: literal, text: string }

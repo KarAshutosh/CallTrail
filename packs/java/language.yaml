@@ -51,6 +51,18 @@ library:
   noneMatch: { calls: first, with: elements }
   submit: { calls: first }
   execute: { calls: first }
+when:
+  if_statement: { word: if, test: condition, else: alternative }
+  ternary_expression: { word: if, test: condition, else: alternative }
+  while_statement: { word: while, test: condition }
+  do_statement: { word: loop, body: body }
+  for_statement: { word: loop, body: body }
+  enhanced_for_statement: { word: loop, body: body }
+  catch_clause: { word: on error, body: body }
+  finally_clause: { word: finally }
+web:
+  marks: '@(?P<verb>Get|Post|Put|Patch|Delete|Request)Mapping(?:\(\s*(?:(?:value|path)\s*=\s*)?\{?\s*(?:"(?P<path>[^"]*)")?)?' # Spring
+  prefix: '@RequestMapping\(\s*(?:(?:value|path)\s*=\s*)?\{?\s*"(?P<path>[^"]*)"'
 nodes:
   line_comment: { do: skip }
   block_comment: { do: skip }

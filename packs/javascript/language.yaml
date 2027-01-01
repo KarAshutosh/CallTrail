@@ -68,6 +68,28 @@ library:
   queueMicrotask: { calls: first }
   requestAnimationFrame: { calls: first }
   Promise: { calls: first }
+when:
+  if_statement: &if { word: if, test: condition, else: alternative }
+  ternary_expression: *if
+  while_statement: { word: while, test: condition }
+  do_statement: { word: loop, body: body }
+  for_statement: { word: loop, body: body }
+  for_in_statement: { word: loop, body: body }
+  switch_case: { word: case, test: value }
+  switch_default: { word: case other }
+  catch_clause: { word: on error, body: body }
+  finally_clause: { word: finally }
+web:
+  routes: '^(?:[\w$]+\.)*(?:app|server|api|routes?|\w*[rR]outer)\.(?P<verb>get|post|put|patch|delete|head|options|all|use)$'
+  requests: '(?:^|[.\s])(?:https?|axios|\$http|httpClient|request|client)\.(?P<verb>get|post|put|patch|delete|head|options)$|^(?:window\.)?fetch$'
+  verb: '\bmethod\s*:\s*["''`](?P<verb>\w+)'
+  marks: '@(?P<verb>Get|Post|Put|Patch|Delete)\(\s*(?:["''`](?P<path>[^"''`]*)["''`])?' # Nest
+  prefix: '@Controller\(\s*(?:["''`](?P<path>[^"''`]*)["''`])?'
+  pages: '\bpath:\s*["''`](?P<path>[^"''`]*)["''`][^{}]*?\b(?:component:\s*|loadComponent:[^{}]*?\.)(?P<class>[A-Z]\w*)' # Angular
+  templates:
+    file: '\btemplateUrl:\s*["''`](?P<file>[^"''`]+)["''`]'
+    text: '(?s)\btemplate:\s*`(?P<text>[^`]*)`'
+    lifecycle: [ngOnInit, ngOnChanges, ngDoCheck, ngAfterContentInit, ngAfterContentChecked, ngAfterViewInit, ngAfterViewChecked, ngOnDestroy]
 nodes:
   comment: { do: skip }
   string: { do: literal, text: string }

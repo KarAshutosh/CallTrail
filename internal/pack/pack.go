@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -47,6 +48,39 @@ type Definition struct {
 	// Implicit lists the methods that syntax calls without naming them, by node
 	// kind: a + b calls a.__add__(b).
 	Implicit yaml.Node
+	// When says which syntax decides whether, or how often, the code in it runs.
+	When map[string]*When
+	Web  Web
+}
+
+// When describes one kind of node that code can be inside of.
+type When struct {
+	Word string // if, loop, case, error or finally
+	Test string // the field with the condition, which itself always runs
+	Else string // the field that runs when the condition is false
+	Body string // only code in this field counts; empty means everything except Test
+}
+
+// Web says how programs written in this language talk over addresses, and what
+// a framework calls without the code saying so. The patterns are matched with
+// the text of a call, and the group "verb" gives the method.
+type Web struct {
+	Routes   string // calls that give an address to a function: app.get("/x", f)
+	Requests string // calls that ask for an address: http.get("/x")
+	Verb     string // where a request without a verb in its name says it: method: "POST"
+	Marks    string // decorators and annotations with a verb and a path: @Get("/x")
+	Prefix   string // the same on a class, for all routes in it
+	Pages    string // in a list of pages: group path, and class
+	// Templates are files with HTML that belong to a class.
+	Templates struct {
+		File, Text string   // in the decorator: groups file and text
+		Lifecycle  []string // methods that the framework calls by name
+	}
+}
+
+// Patterns are the expressions of Web, compiled.
+type Patterns struct {
+	Routes, Requests, Verb, Marks, Prefix, Pages, File, Text *regexp.Regexp
 }
 
 type ParserDef struct {
@@ -279,6 +313,7 @@ type Parser struct {
 	Rules []*Rule // by node kind; nil when the kind has no meaning of its own
 	// Implicit calls by node kind.
 	Implicit map[uint16][]*Implicit
+	When     []*When // by node kind
 }
 
 // RuleOf never returns nil.
@@ -295,7 +330,8 @@ var none = &Rule{}
 type Pack struct {
 	Definition
 	Fixes   []*regexp.Regexp // Repairs, compiled
-	SHA256  string           // of every file in the language file
+	Find    Patterns
+	SHA256  string // of every file in the language file
 	files   map[string][]byte
 	parsers []*Parser
 }
@@ -325,6 +361,11 @@ func read(path string) (map[string][]byte, error) {
 		return nil, err
 	}
 	defer z.Close()
+	return unzip(&z.Reader)
+}
+
+func unzip(z *zip.Reader) (map[string][]byte, error) {
+	files := map[string][]byte{}
 	for _, f := range z.File {
 		r, err := f.Open()
 		if err != nil {
@@ -349,6 +390,23 @@ func Open(path string) (*Pack, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	return open(path, files)
+}
+
+// OpenBytes reads a language file that is already in memory.
+func OpenBytes(name string, b []byte) (*Pack, error) {
+	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	files, err := unzip(z)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	return open(name, files)
+}
+
+func open(path string, files map[string][]byte) (*Pack, error) {
 	src, ok := files[definition]
 	if !ok {
 		return nil, fmt.Errorf("%s: no %s inside", path, definition)
@@ -371,6 +429,20 @@ func Open(path string) (*Pack, error) {
 			return nil, fmt.Errorf("%s: repairs: %w", path, err)
 		}
 		p.Fixes = append(p.Fixes, re)
+	}
+	for _, x := range []struct {
+		to   **regexp.Regexp
+		text string
+	}{{&p.Find.Routes, p.Web.Routes}, {&p.Find.Requests, p.Web.Requests}, {&p.Find.Verb, p.Web.Verb}, {&p.Find.Marks, p.Web.Marks},
+		{&p.Find.Prefix, p.Web.Prefix}, {&p.Find.Pages, p.Web.Pages}, {&p.Find.File, p.Web.Templates.File}, {&p.Find.Text, p.Web.Templates.Text}} {
+		if x.text == "" {
+			continue
+		}
+		re, err := regexp.Compile(x.text)
+		if err != nil {
+			return nil, fmt.Errorf("%s: web: %w", path, err)
+		}
+		*x.to = re
 	}
 	h := sha256.New()
 	for _, n := range sortedKeys(files) {
@@ -467,6 +539,26 @@ func (p *Pack) Start(ctx context.Context, rt *syntax.Runtime) error {
 						s.bind(g, unknown)
 					}
 				}
+			}
+		}
+		ps.When = make([]*When, len(g.Kinds))
+		for kind, w := range p.Definition.When {
+			if w == nil || w.Word == "" {
+				return fmt.Errorf("language %s: when: %s needs a word", p.Name, kind)
+			}
+			for _, name := range []string{w.Test, w.Else, w.Body} {
+				if name != "" && !slices.Contains(g.Fields, name) {
+					unknown(name)
+				}
+			}
+			found := false
+			for i, k := range g.Kinds {
+				if k == kind {
+					ps.When[i], found = w, true
+				}
+			}
+			if !found {
+				unknown(kind)
 			}
 		}
 		p.parsers = append(p.parsers, ps)
